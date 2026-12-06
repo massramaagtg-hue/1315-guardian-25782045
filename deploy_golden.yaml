@@ -1,0 +1,60 @@
+---
+- name: Deploy Golden State to Routers
+  hosts: routers
+  gather_facts: false
+  vars_files:
+    - desired_state.yaml
+
+  tasks:
+    - name: Configure Router Hostname
+      cisco.ios.ios_config:
+        lines:
+          - "hostname {{ inventory_hostname }}-{{ npm_xyz }}"
+
+    - name: Configure Router Syslog
+      cisco.ios.ios_config:
+        lines:
+          - "logging host {{ syslog_server }}"
+
+    - name: Configure Router Loopback
+      cisco.ios.ios_config:
+        parents:
+          - "interface Loopback{{ router_policy.loopback.number }}"
+        lines:
+          - "description {{ router_policy.loopback.description }}"
+          - "ip address {{ router_policy.loopback.ip }} {{ router_policy.loopback.mask }}"
+
+    - name: Save Router Configuration
+      cisco.ios.ios_command:
+        commands:
+          - write memory
+
+- name: Deploy Golden State to Switches
+  hosts: switches
+  gather_facts: false
+  vars_files:
+    - desired_state.yaml
+
+  tasks:
+    - name: Configure Switch Hostname
+      cisco.ios.ios_config:
+        lines:
+          - "hostname {{ inventory_hostname }}-{{ npm_xyz }}"
+
+    - name: Configure Switch Syslog
+      cisco.ios.ios_config:
+        lines:
+          - "logging host {{ syslog_server }}"
+
+    - name: Configure Guardian VLAN
+      cisco.ios.ios_vlans:
+        config:
+          - vlan_id: "{{ switch_policy.vlan.id }}"
+            name: "{{ switch_policy.vlan.name }}"
+            state: active
+        state: merged
+
+    - name: Save Switch Configuration
+      cisco.ios.ios_command:
+        commands:
+          - write memory
